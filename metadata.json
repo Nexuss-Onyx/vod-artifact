@@ -1,6 +1,6 @@
 {
-  "name": "Vod Word",
-  "description": "Autonomous Microsoft Word executive agent, real-time office task workspace, and integrated DOCX reader and viewer.",
+  "name": "VOD-Build",
+  "description": "Simple, everyday workspace to design and build React and TypeScript apps.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

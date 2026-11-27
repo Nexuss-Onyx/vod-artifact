@@ -3,36 +3,34 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { WorkspaceStore } from './store';
+import { WorkspaceStore } from './store.ts';
 
-test('WorkspaceStore persists partitioned index, per-session messages, and docx files cleanly across reloads', async () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vod-store-test-'));
+test('WorkspaceStore persists partitioned index, per-session messages, and build artifacts across reloads', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vod-build-store-test-'));
   try {
     const store1 = new WorkspaceStore(tmpDir);
     await store1.init();
 
-    const created = store1.createSession('Quarterly Board Deck', 'session_custom_1');
-    // Idempotent duplicate creation with same ID returns existing session
+    const created = store1.createSession('Analytics Dashboard', 'session_custom_1');
     const duplicate = store1.createSession('Ignored Title', 'session_custom_1');
     assert.equal(duplicate.id, created.id);
-    assert.equal(duplicate.title, 'Quarterly Board Deck');
+    assert.equal(duplicate.title, 'Analytics Dashboard');
 
     store1.appendMessage({
       id: 'msg_test_1',
       sessionId: created.id,
       role: 'user',
-      content: 'Draft board summary',
+      content: 'Build an analytics workspace',
     });
 
-    const sampleBuffer = Buffer.from('PK\x03\x04dummy-docx-content');
-    const savedFile = store1.saveDocxFile({
+    const sampleBuffer = Buffer.from(JSON.stringify({ entry: 'App.tsx' }), 'utf8');
+    const savedFile = store1.saveBuildArtifact({
       sessionId: created.id,
-      filename: 'Board Summary.docx',
-      title: 'Board Summary',
+      filename: 'Analytics App',
+      title: 'Analytics App',
       buffer: sampleBuffer,
-      summary: 'Test file',
-      wordCount: 120,
-      pageCountEstimate: 1,
+      summary: 'React + TypeScript project',
+      fileCount: 4,
       source: 'generated',
     });
 
@@ -40,26 +38,23 @@ test('WorkspaceStore persists partitioned index, per-session messages, and docx 
 
     assert.equal(fs.existsSync(path.join(tmpDir, 'index.json')), true);
     assert.equal(fs.existsSync(path.join(tmpDir, 'sessions', 'session_custom_1.json')), true);
-    assert.equal(fs.existsSync(path.join(tmpDir, 'files', `${savedFile.id}.docx`)), true);
+    assert.equal(fs.existsSync(path.join(tmpDir, 'files', `${savedFile.id}.json`)), true);
 
-    // Compact JSON check (not pretty-printed with newlines)
     const indexRaw = fs.readFileSync(path.join(tmpDir, 'index.json'), 'utf8');
     assert.equal(indexRaw.includes('\n'), false);
 
-    // Reload into a brand-new WorkspaceStore instance pointing at the same disk directory
     const store2 = new WorkspaceStore(tmpDir);
     await store2.init();
 
     const loadedSession = store2.getSession('session_custom_1');
     assert.ok(loadedSession);
-    assert.equal(loadedSession.title, 'Quarterly Board Deck');
+    assert.equal(loadedSession.title, 'Analytics Dashboard');
     assert.equal(store2.getSessionMessages('session_custom_1').length, 1);
-    assert.equal(store2.getSessionMessages('session_custom_1')[0].content, 'Draft board summary');
+    assert.equal(store2.getSessionMessages('session_custom_1')[0].content, 'Build an analytics workspace');
 
     const loadedBuffer = await store2.getFileBufferAsync(savedFile.id);
     assert.deepEqual(loadedBuffer, sampleBuffer);
 
-    // Deleting session cleans up its session file and disk attachments
     assert.equal(store2.deleteSession('session_custom_1'), true);
     await store2.flush();
     assert.equal(fs.existsSync(path.join(tmpDir, 'sessions', 'session_custom_1.json')), false);
@@ -68,39 +63,19 @@ test('WorkspaceStore persists partitioned index, per-session messages, and docx 
   }
 });
 
-test('WorkspaceStore migrates legacy workspace.json into partitioned storage', async () => {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vod-store-legacy-'));
+test('WorkspaceStore resets pre-Build v3 slide index cleanly', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vod-build-reset-'));
   try {
-    const legacy = {
-      sessions: [
-        {
-          id: 'session_legacy_1',
-          title: 'Legacy Brief',
-          createdAt: '2026-11-20T10:00:00.000Z',
-          updatedAt: '2026-11-20T10:05:00.000Z',
-          messageCount: 1,
-          fileCount: 0,
-        },
-      ],
-      messages: [
-        {
-          id: 'msg_leg_1',
-          sessionId: 'session_legacy_1',
-          role: 'user',
-          content: 'Migrated message',
-          createdAt: '2026-11-20T10:00:00.000Z',
-        },
-      ],
-      files: [],
-    };
-    fs.writeFileSync(path.join(tmpDir, 'workspace.json'), JSON.stringify(legacy), 'utf8');
-
+    fs.writeFileSync(
+      path.join(tmpDir, 'index.json'),
+      JSON.stringify({ version: 3, engine: 'pptx', sessions: [{ id: 'old' }], files: [] }),
+      'utf8',
+    );
     const store = new WorkspaceStore(tmpDir);
     await store.init();
-
-    assert.equal(fs.existsSync(path.join(tmpDir, 'index.json')), true);
-    assert.equal(fs.existsSync(path.join(tmpDir, 'sessions', 'session_legacy_1.json')), true);
-    assert.equal(store.getSessionMessages('session_legacy_1')[0].content, 'Migrated message');
+    const snap = store.getWorkspaceSnapshot();
+    assert.equal(snap.files.length, 0);
+    assert.equal(snap.sessions[0].title, 'New Build');
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

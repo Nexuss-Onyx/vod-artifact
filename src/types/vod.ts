@@ -1,6 +1,8 @@
-export type DocxViewerMode = 'document' | 'structure' | 'xml';
+export type BuildViewerMode = 'preview' | 'code';
 
-export interface DocxAttachment {
+export type ViewportPreset = 'desktop' | 'tablet' | 'mobile';
+
+export interface BuildArtifact {
   id: string;
   sessionId: string;
   filename: string;
@@ -10,8 +12,8 @@ export interface DocxAttachment {
   updatedAt: string;
   version: number;
   summary: string;
-  pageCountEstimate: number;
-  wordCount: number;
+  framework: 'react-ts';
+  fileCount: number;
   source: 'generated' | 'uploaded' | 'edited';
 }
 
@@ -32,7 +34,7 @@ export interface ChatMessage {
   createdAt: string;
   thoughtText?: string;
   toolSteps?: AgentToolStep[];
-  attachments?: DocxAttachment[];
+  attachments?: BuildArtifact[];
   error?: string;
 }
 
@@ -45,44 +47,7 @@ export interface ChatSession {
   fileCount: number;
 }
 
-export interface DocxComment {
-  id: string;
-  author: string;
-  date: string;
-  text: string;
-}
-
-export interface DocxTrackedChange {
-  id: string;
-  type: 'insertion' | 'deletion';
-  author: string;
-  date: string;
-  text: string;
-}
-
-export interface DocxOutlineItem {
-  level: number;
-  text: string;
-}
-
-export interface DocxInspection {
-  file: DocxAttachment;
-  wordCount: number;
-  paragraphCount: number;
-  tableCount: number;
-  outline: DocxOutlineItem[];
-  plainText: string;
-  markdownPreview: string;
-  comments: DocxComment[];
-  trackedChanges: DocxTrackedChange[];
-  documentXml: string;
-  validation: {
-    valid: boolean;
-    errors: string[];
-  };
-}
-
 export interface WorkspaceSnapshot {
   sessions: ChatSession[];
-  files: DocxAttachment[];
+  files: BuildArtifact[];
 }

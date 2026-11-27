@@ -1,7 +1,7 @@
 import type {
+  BuildArtifact,
   ChatMessage,
   ChatSession,
-  DocxAttachment,
   WorkspaceSnapshot,
 } from '../types/vod';
 
@@ -63,7 +63,7 @@ export function mergeWorkspaceSnapshots(
     }
   }
 
-  const fileMap = new Map<string, DocxAttachment>();
+  const fileMap = new Map<string, BuildArtifact>();
   for (const f of serverSnap.files) {
     if (!pendingDeleteIds.has(f.sessionId)) {
       fileMap.set(f.id, f);

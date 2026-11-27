@@ -1,13 +1,12 @@
 import type {
+  BuildArtifact,
   ChatMessage,
   ChatSession,
-  DocxAttachment,
-  DocxInspection,
   WorkspaceSnapshot,
 } from '../types/vod';
 import { enqueueSyncOp, type PendingSyncOp } from './syncMerge';
 
-const DB_NAME = 'vod_word_local_v1';
+const DB_NAME = 'vod_build_local_v1';
 const DB_VERSION = 1;
 
 const STORE_META = 'meta';
@@ -25,7 +24,6 @@ export interface LocalWorkspaceMeta extends WorkspaceSnapshot {
 export interface LocalFileBlobRecord {
   fileId: string;
   buffer: ArrayBuffer;
-  inspection?: DocxInspection;
   updatedAt: string;
 }
 
@@ -124,7 +122,7 @@ export async function loadLocalMeta(): Promise<LocalWorkspaceMeta | null> {
 
 export async function saveLocalMeta(meta: {
   sessions: ChatSession[];
-  files: DocxAttachment[];
+  files: BuildArtifact[];
   activeSessionId?: string;
 }): Promise<void> {
   const record: LocalWorkspaceMeta = {
@@ -182,36 +180,15 @@ export async function loadLocalFileBlob(fileId: string): Promise<LocalFileBlobRe
 export async function saveLocalFileBlob(
   fileId: string,
   buffer: ArrayBuffer,
-  inspection?: DocxInspection,
 ): Promise<void> {
   if (!fileId) return;
-  const existing = await loadLocalFileBlob(fileId);
   const record: LocalFileBlobRecord = {
     fileId,
     buffer,
-    inspection: inspection ?? existing?.inspection,
     updatedAt: new Date().toISOString(),
   };
   memoryBlobs.set(fileId, record);
   await idbPut(STORE_BLOBS, record);
-}
-
-export async function prefetchFileToLocalCache(fileId: string): Promise<void> {
-  if (!fileId) return;
-  const existing = await loadLocalFileBlob(fileId);
-  if (existing?.buffer && existing.inspection) return;
-  try {
-    const [binRes, inspectRes] = await Promise.all([
-      fetch(`/api/files/${encodeURIComponent(fileId)}/download?inline=1`),
-      fetch(`/api/files/${encodeURIComponent(fileId)}/inspect`),
-    ]);
-    if (!binRes.ok) return;
-    const buffer = await binRes.arrayBuffer();
-    const inspection = inspectRes.ok ? ((await inspectRes.json()) as DocxInspection) : undefined;
-    await saveLocalFileBlob(fileId, buffer, inspection);
-  } catch {
-    // Background prefetch failures are non-fatal
-  }
 }
 
 export async function loadPendingSyncOps(): Promise<PendingSyncOp[]> {
@@ -277,4 +254,24 @@ export function createClientSessionId(): string {
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
   return `session_${hex}`;
+}
+
+export function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  const chunkSize = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+export function base64ToArrayBuffer(base64: string): ArrayBuffer {
+  const clean = base64.replace(/^data:[^;]+;base64,/, '');
+  const binary = atob(clean);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes.buffer;
 }

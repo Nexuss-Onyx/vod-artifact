@@ -40,7 +40,7 @@ export function InlineToolTiles({ steps, isTurnActive }: InlineToolTilesProps) {
             type="button"
             aria-expanded={isExpanded}
             onClick={() => setIsExpanded((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F4F6FB] hover:bg-[#E8F0FC] border border-[#D9E1EF] text-xs font-medium text-[#2E2252] hover:text-[#103F91] transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F4F4F5] hover:bg-[#EAEAEF] border border-[#E4E4E7] text-xs font-medium text-[#18181B] transition-colors cursor-pointer whitespace-nowrap shrink-0"
           >
             {hasError ? (
               <AlertCircle className="w-3.5 h-3.5 text-[#D97706]" />
@@ -48,12 +48,12 @@ export function InlineToolTiles({ steps, isTurnActive }: InlineToolTilesProps) {
               <Check className="w-3.5 h-3.5 text-[#16A34A]" />
             )}
             <span>
-              {steps.length} tool{steps.length === 1 ? '' : 's'} · Done
+              {steps.length} step{steps.length === 1 ? '' : 's'} · Done
             </span>
             {isExpanded ? (
-              <ChevronDown className="w-3 h-3 text-[#585470]" />
+              <ChevronDown className="w-3 h-3 text-[#71717A]" />
             ) : (
-              <ChevronRight className="w-3 h-3 text-[#585470]" />
+              <ChevronRight className="w-3 h-3 text-[#71717A]" />
             )}
           </button>
 
@@ -61,7 +61,7 @@ export function InlineToolTiles({ steps, isTurnActive }: InlineToolTilesProps) {
             steps.map((step) => (
               <span
                 key={step.id}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F4F6FB] border border-[#D9E1EF] text-[11px] text-[#1E1935]"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F4F4F5] border border-[#E4E4E7] text-[11px] text-[#09090B]"
               >
                 {step.status === 'error' ? (
                   <AlertCircle className="w-3 h-3 text-[#DC2626] shrink-0" />
@@ -70,7 +70,7 @@ export function InlineToolTiles({ steps, isTurnActive }: InlineToolTilesProps) {
                 )}
                 <span className="font-medium">{step.label}</span>
                 {step.summary && (
-                  <span className="text-[#585470] font-mono-tabular">· {step.summary}</span>
+                  <span className="text-[#52525B] font-mono-tabular">· {step.summary}</span>
                 )}
               </span>
             ))}
@@ -80,13 +80,13 @@ export function InlineToolTiles({ steps, isTurnActive }: InlineToolTilesProps) {
           {steps.map((step) => (
             <span
               key={step.id}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F4F6FB] border border-[#D9E1EF] text-[11px] text-[#1E1935]"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#F4F4F5] border border-[#E4E4E7] text-[11px] text-[#09090B]"
             >
               {step.status === 'started' && (
-                <Play className="w-3 h-3 text-[#585470] shrink-0" />
+                <Play className="w-3 h-3 text-[#71717A] shrink-0" />
               )}
               {step.status === 'processing' && (
-                <Loader2 className="w-3 h-3 text-[#185ABD] animate-spin shrink-0" />
+                <Loader2 className="w-3 h-3 text-[#18181B] animate-spin shrink-0" />
               )}
               {step.status === 'finished' && (
                 <Check className="w-3 h-3 text-[#16A34A] shrink-0" />
@@ -95,7 +95,7 @@ export function InlineToolTiles({ steps, isTurnActive }: InlineToolTilesProps) {
                 <AlertCircle className="w-3 h-3 text-[#DC2626] shrink-0" />
               )}
               <span className="font-medium">{step.label}</span>
-              <span className="text-[#585470]">
+              <span className="text-[#52525B]">
                 {step.status === 'started'
                   ? 'Started'
                   : step.status === 'processing'
@@ -107,7 +107,7 @@ export function InlineToolTiles({ steps, isTurnActive }: InlineToolTilesProps) {
             </span>
           ))}
           {activeCount > 0 && (
-            <span className="sr-only">{activeCount} tools running</span>
+            <span className="sr-only">{activeCount} steps running</span>
           )}
         </div>
       )}
