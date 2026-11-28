@@ -32,6 +32,7 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   createdAt: string;
+  model?: string;
   thoughtText?: string;
   toolSteps?: AgentToolStep[];
   attachments?: BuildArtifact[];

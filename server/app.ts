@@ -1,5 +1,6 @@
 import express from 'express';
 import { runVodBuildChatAgent } from './geminiAgent.ts';
+import { GEMINI_MODEL_PRIORITY } from './modelRouter.ts';
 import { workspaceStore } from './store.ts';
 import { isValidEntityId } from './utils.ts';
 
@@ -19,7 +20,16 @@ export function createApiApp(): express.Express {
   });
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'vod-build' });
+    res.json({
+      ok: true,
+      service: 'vod-build',
+      models: GEMINI_MODEL_PRIORITY.map((m) => ({
+        id: m.id,
+        label: m.label,
+        tier: m.tier,
+        rpdLimit: m.rpdLimit,
+      })),
+    });
   });
 
   app.get('/api/workspace', (_req, res) => {
@@ -143,15 +153,34 @@ export function createApiApp(): express.Express {
       return;
     }
 
-    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-transform');
     res.setHeader('Connection', 'keep-alive');
     res.setHeader('X-Accel-Buffering', 'no');
+    req.socket?.setNoDelay(true);
     res.flushHeaders();
 
+    const abortController = new AbortController();
+    let clientDisconnected = false;
+    res.on('close', () => {
+      if (!res.writableEnded) {
+        clientDisconnected = true;
+        abortController.abort();
+      }
+    });
+
     const sendSse = (event: string, data: unknown) => {
+      if (clientDisconnected || res.writableEnded || res.destroyed) return;
       res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     };
+
+    const heartbeat = setInterval(() => {
+      if (clientDisconnected || res.writableEnded || res.destroyed) {
+        clearInterval(heartbeat);
+        return;
+      }
+      res.write(': ping\n\n');
+    }, 12000);
 
     if (!regenerateAssistantId) {
       const attachedMeta = effectiveAttachedFileId
@@ -172,15 +201,22 @@ export function createApiApp(): express.Express {
         sessionId,
         userPrompt: prompt,
         attachedFileId: effectiveAttachedFileId,
+        abortSignal: abortController.signal,
         onEvent: (ev) => {
           sendSse(ev.type, ev.payload);
         },
       });
 
+      if (clientDisconnected) {
+        res.end();
+        return;
+      }
+
       const assistantMessage = workspaceStore.appendMessage({
         sessionId,
         role: 'assistant',
         content: result.assistantText,
+        model: result.modelUsed,
         thoughtText: result.thoughtText || undefined,
         toolSteps: result.toolSteps.length > 0 ? result.toolSteps : undefined,
         attachments: result.attachments.length > 0 ? result.attachments : undefined,
@@ -193,6 +229,10 @@ export function createApiApp(): express.Express {
       sendSse('done', { message: assistantMessage });
       res.end();
     } catch (err) {
+      if (clientDisconnected) {
+        res.end();
+        return;
+      }
       const errorMsg = err instanceof Error ? err.message : 'Unexpected agent error.';
       const errorMessage = workspaceStore.appendMessage({
         sessionId,
@@ -205,6 +245,8 @@ export function createApiApp(): express.Express {
       }
       sendSse('error', { error: errorMsg, message: errorMessage });
       res.end();
+    } finally {
+      clearInterval(heartbeat);
     }
   });
 

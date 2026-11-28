@@ -12,6 +12,7 @@ import {
   Monitor,
   Paperclip,
   RotateCcw,
+  Square,
   Terminal,
   X,
 } from 'lucide-react';
@@ -38,6 +39,7 @@ interface ChatPaneProps {
   activeFileId: string | null;
   isPreviewOpen: boolean;
   isStreaming: boolean;
+  liveModel: string | null;
   liveThoughtText: string;
   liveSteps: AgentToolStep[];
   liveText: string;
@@ -45,6 +47,7 @@ interface ChatPaneProps {
   onClearPendingFile: () => void;
   onSelectPendingFile: (file: BuildArtifact) => void;
   onSendMessage: (prompt: string) => void;
+  onStopStreaming: () => void;
   onRegenerateMessage: (assistantMessageId: string) => void;
   onOpenFile: (file: BuildArtifact) => void;
   onViewAllFiles: () => void;
@@ -90,6 +93,7 @@ export function ChatPane({
   activeFileId,
   isPreviewOpen,
   isStreaming,
+  liveModel,
   liveThoughtText,
   liveSteps,
   liveText,
@@ -97,6 +101,7 @@ export function ChatPane({
   onClearPendingFile,
   onSelectPendingFile,
   onSendMessage,
+  onStopStreaming,
   onRegenerateMessage,
   onOpenFile,
   onViewAllFiles,
@@ -349,8 +354,8 @@ export function ChatPane({
                   )}
 
                   <div className="mt-4 pt-2.5 border-t border-[#F4F4F5] flex items-center justify-between gap-3 text-[11px] text-[#71717A]">
-                    <span className="font-mono-tabular whitespace-nowrap">
-                      VOD-Build · {formatClockTime(msg.createdAt)}
+                    <span className="font-mono-tabular whitespace-nowrap truncate">
+                      VOD-Build{msg.model ? ` · ${msg.model}` : ''} · {formatClockTime(msg.createdAt)}
                     </span>
 
                     <div className="flex items-center gap-3 shrink-0">
@@ -403,12 +408,24 @@ export function ChatPane({
                 {liveText ? (
                   <div className="text-[15px] leading-[1.65] text-[#09090B] space-y-2.5 [&_p]:my-1.5 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1 [&_strong]:font-semibold">
                     <ReactMarkdown remarkPlugins={[remarkGfm]}>{liveText}</ReactMarkdown>
+                    <span
+                      aria-hidden="true"
+                      className="inline-block w-1.5 h-4 align-middle bg-[#18181B] animate-pulse rounded-xs"
+                    />
                   </div>
                 ) : (
                   !liveThoughtText &&
                   liveSteps.length === 0 && (
-                    <div className="text-xs text-[#52525B]">Thinking...</div>
+                    <div className="text-xs text-[#52525B]">
+                      Streaming response{liveModel ? ` via ${liveModel}` : ''}...
+                    </div>
                   )
+                )}
+
+                {liveModel && (
+                  <div className="mt-3 pt-2 border-t border-[#F4F4F5] text-[11px] text-[#71717A] font-mono-tabular">
+                    Live SSE · {liveModel}
+                  </div>
                 )}
               </div>
             </div>
@@ -487,18 +504,25 @@ export function ChatPane({
               className="flex-1 min-w-0 resize-none bg-transparent py-2 text-base sm:text-sm text-[#09090B] placeholder:text-[#71717A] focus:outline-none max-h-36"
             />
 
-            <button
-              type="submit"
-              aria-label="Send message"
-              disabled={!input.trim() || isStreaming}
-              className="w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-[#18181B] hover:bg-[#27272A] disabled:bg-[#E4E4E7] disabled:text-[#A1A1AA] text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
-            >
-              {isStreaming ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
+            {isStreaming ? (
+              <button
+                type="button"
+                onClick={onStopStreaming}
+                aria-label="Stop generating"
+                className="w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-[#18181B] hover:bg-[#27272A] text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              >
+                <Square className="w-3.5 h-3.5 fill-current" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                aria-label="Send message"
+                disabled={!input.trim()}
+                className="w-10 h-10 sm:w-9 sm:h-9 rounded-lg bg-[#18181B] hover:bg-[#27272A] disabled:bg-[#E4E4E7] disabled:text-[#A1A1AA] text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              >
                 <ArrowUp className="w-4 h-4" />
-              )}
-            </button>
+              </button>
+            )}
           </div>
         </form>
       </div>
