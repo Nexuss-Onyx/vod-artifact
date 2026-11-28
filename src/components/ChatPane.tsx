@@ -39,7 +39,6 @@ interface ChatPaneProps {
   activeFileId: string | null;
   isPreviewOpen: boolean;
   isStreaming: boolean;
-  liveModel: string | null;
   liveThoughtText: string;
   liveSteps: AgentToolStep[];
   liveText: string;
@@ -93,7 +92,6 @@ export function ChatPane({
   activeFileId,
   isPreviewOpen,
   isStreaming,
-  liveModel,
   liveThoughtText,
   liveSteps,
   liveText,
@@ -355,7 +353,7 @@ export function ChatPane({
 
                   <div className="mt-4 pt-2.5 border-t border-[#F4F4F5] flex items-center justify-between gap-3 text-[11px] text-[#71717A]">
                     <span className="font-mono-tabular whitespace-nowrap truncate">
-                      VOD-Build{msg.model ? ` · ${msg.model}` : ''} · {formatClockTime(msg.createdAt)}
+                      VOD-Build · {formatClockTime(msg.createdAt)}
                     </span>
 
                     <div className="flex items-center gap-3 shrink-0">
@@ -417,16 +415,11 @@ export function ChatPane({
                   !liveThoughtText &&
                   liveSteps.length === 0 && (
                     <div className="text-xs text-[#52525B]">
-                      Streaming response{liveModel ? ` via ${liveModel}` : ''}...
+                      Streaming response...
                     </div>
                   )
                 )}
 
-                {liveModel && (
-                  <div className="mt-3 pt-2 border-t border-[#F4F4F5] text-[11px] text-[#71717A] font-mono-tabular">
-                    Live SSE · {liveModel}
-                  </div>
-                )}
               </div>
             </div>
           )}

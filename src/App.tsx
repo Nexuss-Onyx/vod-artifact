@@ -46,7 +46,6 @@ export default function App() {
 
   // Real-time SSE streaming state
   const [isStreaming, setIsStreaming] = useState(false);
-  const [liveModel, setLiveModel] = useState<string | null>(null);
   const [liveThoughtText, setLiveThoughtText] = useState('');
   const [liveSteps, setLiveSteps] = useState<AgentToolStep[]>([]);
   const [liveText, setLiveText] = useState('');
@@ -56,8 +55,6 @@ export default function App() {
   liveTextRef.current = liveText;
   const liveThoughtRef = useRef('');
   liveThoughtRef.current = liveThoughtText;
-  const liveModelRef = useRef<string | null>(null);
-  liveModelRef.current = liveModel;
 
   const activeSessionRef = useRef(activeSessionId);
   activeSessionRef.current = activeSessionId;
@@ -336,7 +333,6 @@ export default function App() {
     streamAbortRef.current = abortController;
 
     setIsStreaming(true);
-    setLiveModel(null);
     setLiveThoughtText('');
     setLiveSteps([]);
     setLiveText('');
@@ -354,12 +350,7 @@ export default function App() {
           void saveLocalSessionMessages(targetSessionId, next);
           return next;
         });
-      } else if (eventType === 'model_selected') {
-        if (payload.model) {
-          setLiveModel(String(payload.model));
-        }
       } else if (eventType === 'thought_delta') {
-        if (payload.model) setLiveModel(String(payload.model));
         setLiveThoughtText((prev) => prev + String(payload.delta || ''));
       } else if (eventType === 'tool_update') {
         const step = payload as AgentToolStep;
@@ -368,7 +359,6 @@ export default function App() {
           return exists ? prev.map((s) => (s.id === step.id ? step : s)) : [...prev, step];
         });
       } else if (eventType === 'text_delta') {
-        if (payload.model) setLiveModel(String(payload.model));
         setLiveText((prev) => prev + String(payload.delta || ''));
       } else if (eventType === 'done') {
         finalizedByServer = true;
@@ -376,7 +366,6 @@ export default function App() {
         setLiveThoughtText('');
         setLiveSteps([]);
         setLiveText('');
-        setLiveModel(null);
         setMessages((prev) => {
           const next = [...prev, assistantMsg];
           void saveLocalSessionMessages(targetSessionId, next);
@@ -393,7 +382,6 @@ export default function App() {
         setLiveThoughtText('');
         setLiveSteps([]);
         setLiveText('');
-        setLiveModel(null);
         if (payload.message) {
           const errMsg = payload.message as ChatMessage;
           setMessages((prev) => {
@@ -453,7 +441,6 @@ export default function App() {
             sessionId: targetSessionId,
             role: 'assistant',
             content: liveTextRef.current.trim() || 'Generation stopped.',
-            model: liveModelRef.current ?? undefined,
             thoughtText: liveThoughtRef.current.trim() || undefined,
             createdAt: new Date().toISOString(),
           };
@@ -486,7 +473,6 @@ export default function App() {
         streamAbortRef.current = null;
       }
       setIsStreaming(false);
-      setLiveModel(null);
       setLiveThoughtText('');
       setLiveSteps([]);
       setLiveText('');
@@ -558,7 +544,6 @@ export default function App() {
               activeFileId={activeArtifact?.id ?? null}
               isPreviewOpen={isPreviewOpen}
               isStreaming={isStreaming}
-              liveModel={liveModel}
               liveThoughtText={liveThoughtText}
               liveSteps={liveSteps}
               liveText={liveText}

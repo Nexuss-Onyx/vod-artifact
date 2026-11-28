@@ -1,6 +1,5 @@
 import express from 'express';
 import { runVodBuildChatAgent } from './geminiAgent.ts';
-import { GEMINI_MODEL_PRIORITY } from './modelRouter.ts';
 import { workspaceStore } from './store.ts';
 import { isValidEntityId } from './utils.ts';
 
@@ -20,16 +19,7 @@ export function createApiApp(): express.Express {
   });
 
   app.get('/api/health', (_req, res) => {
-    res.json({
-      ok: true,
-      service: 'vod-build',
-      models: GEMINI_MODEL_PRIORITY.map((m) => ({
-        id: m.id,
-        label: m.label,
-        tier: m.tier,
-        rpdLimit: m.rpdLimit,
-      })),
-    });
+    res.json({ ok: true, service: 'vod-build' });
   });
 
   app.get('/api/workspace', (_req, res) => {
@@ -216,7 +206,6 @@ export function createApiApp(): express.Express {
         sessionId,
         role: 'assistant',
         content: result.assistantText,
-        model: result.modelUsed,
         thoughtText: result.thoughtText || undefined,
         toolSteps: result.toolSteps.length > 0 ? result.toolSteps : undefined,
         attachments: result.attachments.length > 0 ? result.attachments : undefined,
